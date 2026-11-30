@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estoque Solidário — Gestão de Doações para ONGs (Open Source)</title>
+  <style>
+    :root {
+      --primary: #1b6b50;
+      --primary-dark: #134e3a;
+      --accent: #e67e22;
+      --danger: #c0392b;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #2c3e50;
+      --muted: #6c7a89;
+      --border: #dce4e2;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 0.25rem 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .badge-mit {
+      background: rgba(255,255,255,0.18);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    main { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card h3 { margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
+    .card .num { font-size: 1.8rem; font-weight: 700; color: var(--primary); }
+    .card.warn .num { color: var(--accent); }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .panel h2 { margin-top: 0; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.85rem;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; }
+    input, select {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.62rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #4a607a; }
+    button.btn-sm { padding: 0.3rem 0.55rem; font-size: 0.82rem; margin-right: 0.25rem; }
+    button.btn-out { background: var(--accent); }
+    button.btn-del { background: var(--danger); }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); }
+    th { background: #f8faf9; font-weight: 600; color: var(--muted); }
+    .tag {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e8f3ef;
+      color: var(--primary);
+    }
+    .low-stock { color: var(--danger); font-weight: 700; }
+    footer { text-align: center; padding: 1.5rem; font-size: 0.85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Estoque Solidário — Gestão de Doações</h1>
+      <p>Projeto de Extensão: Código Aberto (40 Horas) • Solução Tecnológica Social</p>
+    </div>
+    <span class="badge-mit">Licença Aberta: MIT</span>
+  </header>
+
+  <main>
+    <section class="cards">
+      <div class="card">
+        <h3>Tipos de Itens</h3>
+        <div class="num" id="stat-tipos">0</div>
+      </div>
+      <div class="card">
+        <h3>Unidades em Estoque</h3>
+        <div class="num" id="stat-total">0</div>
+      </div>
+      <div class="card warn">
+        <h3>Itens com Estoque Baixo (&le; 5)</h3>
+        <div class="num" id="stat-baixo">0</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Cadastrar Nova Doação / Item</h2>
+      <form id="form-item">
+        <div>
+          <label for="nome">Nome do Item *</label>
+          <input type="text" id="nome" placeholder="Ex: Arroz Integral 5kg" required />
+        </div>
+        <div>
+          <label for="categoria">Categoria</label>
+          <select id="categoria">
+            <option value="Alimentos">Alimentos</option>
+            <option value="Higiene e Limpeza">Higiene e Limpeza</option>
+            <option value="Vestuário">Vestuário</option>
+            <option value="Material Escolar">Material Escolar</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+        <div>
+          <label for="quantidade">Quantidade *</label>
+          <input type="number" id="quantidade" min="1" value="10" required />
+        </div>
+        <div>
+          <label for="unidade">Unidade</label>
+          <input type="text" id="unidade" placeholder="pacotes, kg, caixas..." value="unid." />
+        </div>
+        <div>
+          <label for="validade">Validade (opcional)</label>
+          <input type="date" id="validade" />
+        </div>
+        <div>
+          <button type="submit">+ Adicionar ao Estoque</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <h2 style="border:none; margin:0; padding:0;">Inventário Atual da ONG</h2>
+        <div style="display:flex; gap:0.5rem;">
+          <input type="text" id="busca" placeholder="Filtrar item..." style="width:200px;" />
+          <button type="button" class="secondary" onclick="exportarCSV()">Exportar CSV</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Categoria</th>
+              <th>Quantidade</th>
+              <th>Validade</th>
+              <th>Movimentação</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-corpo"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Software Livre desenvolvido sob Licença MIT • Projeto de Extensão Universitária (40h)
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'estoque_solidario_ong_v1';
+    let itens = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+      { id: 1, nome: 'Cesta Básica Padrão', categoria: 'Alimentos', quantidade: 18, unidade: 'cestas', validade: '2027-03-15' },
+      { id: 2, nome: 'Leite Integral UHT', categoria: 'Alimentos', quantidade: 4, unidade: 'litros', validade: '2026-12-20' },
+      { id: 3, nome: 'Kit Higiene Pessoal', categoria: 'Higiene e Limpeza', quantidade: 12, unidade: 'kits', validade: '' }
+    ];
+
+    function salvar() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(itens));
+      renderizar();
+    }
+
+    function renderizar() {
+      const filtro = document.getElementById('busca').value.toLowerCase();
+      const tbody = document.getElementById('tabela-corpo');
+      tbody.innerHTML = '';
+
+      const filtrados = itens.filter(i =>
+        i.nome.toLowerCase().includes(filtro) || i.categoria.toLowerCase().includes(filtro)
+      );
+
+      filtrados.forEach(item => {
+        const tr = document.createElement('tr');
+        const baixo = item.quantidade <= 5;
+        tr.innerHTML = `
+          <td><strong>${item.nome}</strong></td>
+          <td><span class="tag">${item.categoria}</span></td>
+          <td class="${baixo ? 'low-stock' : ''}">${item.quantidade} ${item.unidade} ${baixo ? '(Baixo)' : ''}</td>
+          <td>${item.validade || '—'}</td>
+          <td>
+            <button class="btn-sm" title="Registrar entrada" onclick="alterarQtd(${item.id}, 1)">+1</button>
+            <button class="btn-sm btn-out" title="Registrar doação/saída" onclick="alterarQtd(${item.id}, -1)">-1</button>
+            <button class="btn-sm btn-del" title="Remover item" onclick="removerItem(${item.id})">Excluir</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('stat-tipos').textContent = itens.length;
+      document.getElementById('stat-total').textContent = itens.reduce((acc, i) => acc + i.quantidade, 0);
+      document.getElementById('stat-baixo').textContent = itens.filter(i => i.quantidade <= 5).length;
+    }
+
+    document.getElementById('form-item').addEventListener('submit', (e) => {
+      e.preventDefault();
+      itens.push({
+        id: Date.now(),
+        nome: document.getElementById('nome').value.trim(),
+        categoria: document.getElementById('categoria').value,
+        quantidade: parseInt(document.getElementById('quantidade').value, 10),
+        unidade: document.getElementById('unidade').value.trim() || 'unid.',
+        validade: document.getElementById('validade').value
+      });
+      e.target.reset();
+      document.getElementById('quantidade').value = 1;
+      document.getElementById('unidade').value = 'unid.';
+      salvar();
+    });
+
+    document.getElementById('busca').addEventListener('input', renderizar);
+
+    function alterarQtd(id, delta) {
+      const item = itens.find(i => i.id === id);
+      if (!item) return;
+      item.quantidade = Math.max(0, item.quantidade + delta);
+      salvar();
+    }
+
+    function removerItem(id) {
+      itens = itens.filter(i => i.id !== id);
+      salvar();
+    }
+
+    function exportarCSV() {
+      const linhas = ['ID,Nome,Categoria,Quantidade,Unidade,Validade'];
+      itens.forEach(i => {
+        linhas.push(`${i.id},"${i.nome}","${i.categoria}",${i.quantidade},"${i.unidade}","${i.validade}"`);
+      });
+      const blob = new Blob([linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'relatorio_estoque_ong.csv';
+      a.click();
+    }
+
+    renderizar();
+  </script>
+</body>
+</html>
